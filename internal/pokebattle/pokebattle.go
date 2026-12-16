@@ -3,6 +3,8 @@ package pokebattle
 import (
 	"fmt"
 	"math/rand"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/moceviciusda/pokeCLIpse-server/pkg/ansiiutils"
@@ -182,12 +184,7 @@ func (b *Battle) SelectPokemon(trainer *Trainer) error {
 		b.MsgChan <- BattleMessage{Type: BattleMsgSelect, Subject: trainer.Name, Options: options}
 
 		selected := <-b.MsgChan
-		for i, p := range livePokemon {
-			if p.Name == selected.Message {
-				selectedPokemon = livePokemon[i]
-
-			}
-		}
+		selectedPokemon = matchSelection(livePokemon, selected.Message)
 	}
 	if selectedPokemon == nil {
 		selectedPokemon = livePokemon[0]
@@ -212,6 +209,27 @@ func (b *Battle) SelectPokemon(trainer *Trainer) error {
 	// 	b.MsgChan <- BattleMessage{Type: BattleMsgInfo, Message: trainer.Name + " did not select a pokemon in time!"}
 	// }
 
+	return nil
+}
+
+// matchSelection finds the pokemon a trainer picked from the numbered options.
+// It accepts the option's number (1-based) or the pokemon's name in any case,
+// and returns nil when nothing matches.
+func matchSelection(options []*Pokemon, input string) *Pokemon {
+	input = strings.TrimSpace(input)
+
+	if n, err := strconv.Atoi(input); err == nil {
+		if n >= 1 && n <= len(options) {
+			return options[n-1]
+		}
+		return nil
+	}
+
+	for _, p := range options {
+		if strings.EqualFold(p.Name, input) {
+			return p
+		}
+	}
 	return nil
 }
 
